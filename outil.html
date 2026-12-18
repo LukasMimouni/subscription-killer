@@ -308,13 +308,13 @@ pre.letter{white-space:pre-wrap;background:var(--panel);border-radius:14px;paddi
     <aside>
       <div class="card" id="trouver">
         <h2>Trouver mes abonnements</h2>
-        <p>Colle 2 ou 3 mois de relevé bancaire, ou glisse ici le CSV de ta banque.</p>
+        <p>Colle 2 ou 3 mois de relevé bancaire, ou importe des captures d'écran de ton appli bancaire, ton relevé PDF ou le CSV de ta banque.</p>
         <div class="drop" id="drop">
           <textarea id="stmt" aria-label="Lignes du relevé bancaire" placeholder="05/11/2026  CB NETFLIX.COM      -14,99&#10;08/11/2026  CB SPOTIFY P2F3A    -12,14&#10;14/11/2026  PRLV MEDITAPP      -7,99"></textarea>
         </div>
         <div class="btns">
           <button class="btn" id="scan">Analyser</button>
-          <label class="btn ghost file">Importer un fichier<input type="file" id="file"></label>
+          <label class="btn ghost file">Importer (photo, PDF…)<input type="file" id="file" multiple accept="image/*,.pdf,application/pdf,.csv,text/csv,.txt,text/plain,.xls,.xlsx,.ofx,.qif"></label>
           <button class="btn ghost" id="demo">Relevé d'exemple</button>
         </div>
         <div class="found" id="found"></div>
@@ -803,11 +803,11 @@ function start(){
 
   $('scan').addEventListener('click',scan);
   $('demo').addEventListener('click',()=>{$('stmt').value=SAMPLE;scan()});
-  $('file').addEventListener('change',async e=>{const f=e.target.files[0]; e.target.value=''; if(f) loadFile(f);});
+  $('file').addEventListener('change',e=>{const fs=[...e.target.files]; e.target.value=''; if(fs.length) loadFiles(fs);});
   const drop=$('drop');
   drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
   drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-  drop.addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];drop.classList.remove('over');if(!f)return;e.preventDefault();loadFile(f);});
+  drop.addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];drop.classList.remove('over');if(!f)return;e.preventDefault();loadFiles([...e.dataTransfer.files]);});
 
   $('found').addEventListener('click',e=>{
     if(!e.target.closest('#addFound')) return;
@@ -877,17 +877,61 @@ function start(){
 }
 
 let lastFound=[];
-// lit le fichier de la banque : CSV ou texte (UTF-8 ou l'encodage Windows des banques françaises) ; explique quoi faire pour un PDF ou un Excel
-async function loadFile(f){
+/* ---------- Import : CSV, PDF, photos et captures d'écran ----------
+   Tout est lu dans le navigateur : seuls les outils de lecture (pdf.js, Tesseract) sont téléchargés, jamais ton relevé. */
+const say=html=>{$('found').innerHTML=`<p>${html}</p>`;$('found').scrollIntoView({block:'nearest'})};
+const loadScript=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.append(s)});
+let ocrWorker=null, pdfLib=null;
+async function readImage(f,label){
+  // prépare l'image : agrandie si petite, en gris, inversée si fond sombre (mode sombre des applis)
+  const bmp=await createImageBitmap(f), k=Math.min(3,Math.max(1,1400/bmp.width));
+  const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+  const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(bmp,0,0,c.width,c.height);
+  const im=g.getImageData(0,0,c.width,c.height), d=im.data; let sum=0;
+  for(let i=0;i<d.length;i+=4){const y=.299*d[i]+.587*d[i+1]+.114*d[i+2]; d[i]=d[i+1]=d[i+2]=y; sum+=y}
+  if(sum/(d.length/4)<110) for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=255-d[i]}
+  g.putImageData(im,0,0);
+  if(!ocrWorker){
+    say(`${label} : préparation de la lecture de photo (une seule fois, quelques secondes)…`);
+    if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js');
+    ocrWorker=await Tesseract.createWorker('fra',1,{logger:m=>{if(m.status==='recognizing text')say(`${label} : lecture du texte… ${Math.round(m.progress*100)} %`)}});
+  }
+  say(`${label} : lecture du texte…`);
+  const {data}=await ocrWorker.recognize(c);
+  return data.text.replace(/[—–]/g,'-');
+}
+async function readPdf(buf,label){
+  say(`${label} : lecture du PDF…`);
+  if(!pdfLib){ pdfLib=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs'); pdfLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs'; }
+  const doc=await pdfLib.getDocument({data:buf}).promise, out=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const items=(await (await doc.getPage(p)).getTextContent()).items.filter(i=>i.str.trim());
+    const rows=[];   // regroupe les morceaux de texte qui sont sur la même ligne
+    for(const it of items){const y=it.transform[5], r=rows.find(r=>Math.abs(r.y-y)<3); r?r.items.push(it):rows.push({y,items:[it]})}
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>out.push(r.items.sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str.trim()).join('  ')));
+  }
+  return out.join('\n');
+}
+async function readFile(f,label){
   const name=(f.name||'').toLowerCase(), buf=new Uint8Array(await f.arrayBuffer());
   const head=String.fromCharCode(...buf.slice(0,5));
-  const say=html=>{$('found').innerHTML=`<p>${html}</p>`;$('found').scrollIntoView({block:'nearest'})};
-  if(head==='%PDF-'||name.endsWith('.pdf'))
-    return say('Ce fichier est un PDF : l\'outil ne peut pas le lire. Dans l\'appli ou le site de ta banque, cherche « Exporter » ou « Télécharger les opérations » au format <b>CSV</b>. Sinon, sélectionne les lignes de ton relevé, copie-les et colle-les dans la case ci-dessus.');
+  if(head==='%PDF-'||name.endsWith('.pdf')) return readPdf(buf,label);
+  if(/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/.test(name)) return readImage(f,label);
   if(head.startsWith('PK')||/\.(xlsx?|ods|numbers)$/.test(name)||(buf[0]===0xD0&&buf[1]===0xCF))
-    return say('Ce fichier est un tableur (Excel) : l\'outil ne peut pas le lire tel quel. Ouvre-le et enregistre-le en <b>CSV</b>, ou copie les lignes et colle-les dans la case ci-dessus.');
-  let txt; try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{txt=new TextDecoder('windows-1252').decode(buf)}
-  $('stmt').value=txt.replace(/^\uFEFF/,''); scan();
+    throw new Error('Ce fichier est un tableur (Excel) : ouvre-le et enregistre-le en <b>CSV</b>, ou copie les lignes et colle-les dans la case.');
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{return new TextDecoder('windows-1252').decode(buf)}
+}
+async function loadFiles(files){
+  const texts=[];
+  for(let i=0;i<files.length;i++){
+    const label=files.length>1?`Fichier ${i+1} sur ${files.length}`:'Fichier';
+    try{ texts.push((await readFile(files[i],label)).replace(/^\uFEFF/,'')) }
+    catch(e){ return say(e.message&&e.message.includes('<b>')?e.message:'Impossible de lire ce fichier. Si c\'est une photo au format HEIC, fais plutôt une capture d\'écran de ton appli bancaire. Sinon, copie les lignes et colle-les dans la case.') }
+  }
+  const txt=texts.join('\n').trim();
+  if(!txt) return say('Aucun texte trouvé dans ce fichier. Essaie une capture d\'écran nette de la liste des opérations, ou copie les lignes et colle-les dans la case.');
+  $('stmt').value=txt; scan();
+  if(!lastFound.length) say('Le texte a été lu (il est dans la case ci-dessus) mais aucun abonnement n\'a été trouvé. Tu peux corriger la case puis appuyer sur « Analyser », ou ajouter d\'autres captures pour couvrir 2 ou 3 mois.');
 }
 function scan(){
   const txt=$('stmt').value;
