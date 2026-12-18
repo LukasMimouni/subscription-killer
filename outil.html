@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outil : trouver mes abonnements | Subscription Killer</title>
+<meta name="description" content="Colle ton relevé bancaire : l'outil retrouve tes abonnements, calcule leur coût par an et t'aide à les résilier. Rien n'est envoyé.">
+<link rel="canonical" href="https://lukasmimouni.github.io/subscription-killer/outil.html">
+<meta name="theme-color" content="#4fb3e8">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Subscription Killer">
+<meta property="og:title" content="Trouve tes abonnements oubliés">
+<meta property="og:description" content="Colle ton relevé, l'outil retrouve tes abonnements, calcule leur coût par an et t'aide à résilier. Gratuit, rien n'est envoyé.">
+<meta property="og:url" content="https://lukasmimouni.github.io/subscription-killer/outil.html">
+<meta property="og:image" content="https://lukasmimouni.github.io/subscription-killer/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1726);
+--panel:light-dark(#eef6fb,#10223a);
+--ink:light-dark(#10223a,#e8f1f8);
+--soft:light-dark(#4a5d75,#9fb3c8);
+--line:light-dark(#dbe8f1,#1f3654);
+--sky:light-dark(#4fb3e8,#0f3a5c);
+--sky2:light-dark(#3a9fd6,#0c304d);
+--skyink:light-dark(#0c1d33,#f2f9ff);
+--orange:#ff7a1a;
+--orangeink:light-dark(#b34a00,#ffa65c);
+--paper:#ffffff;--paperink:#1a2433;--papersoft:#6b7685;
+--shadow:0 1px 2px rgba(16,34,58,.06),0 4px 12px rgba(16,34,58,.06);
+--ease:cubic-bezier(.23,1,.32,1);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+p{text-wrap:pretty}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Hero ---------- */
+.band{background:var(--sky);color:var(--skyink);padding:20px 0 0;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:Outfit;font-weight:700;font-size:19px}
+.top small{font-size:14px;display:flex;align-items:center;gap:6px}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:end;margin-top:clamp(24px,5vw,56px)}
+.pitch{padding-bottom:clamp(32px,6vw,72px)}
+.pitch .lead{font-family:Outfit;font-weight:500;font-size:clamp(20px,2.4vw,26px);margin:0}
+.big{font-family:Outfit;font-weight:800;font-size:clamp(64px,12vw,140px);line-height:.92;letter-spacing:-.035em;margin:6px 0 10px}
+.big span{font-size:.4em;font-weight:700;letter-spacing:0;margin-left:.08em}
+.pitch .sub{font-size:clamp(17px,1.8vw,19px);margin:0 0 26px;max-width:34ch}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:11px 18px;min-height:46px;font-weight:600;font-size:15px;background:var(--ink);color:var(--bg);transition:scale .12s var(--ease),opacity .15s,background-color .15s;display:inline-flex;align-items:center;gap:8px;text-decoration:none;justify-content:center}
+.btn:active{scale:.97}
+.btn.ghost{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.btn.on-sky{background:color-mix(in srgb,var(--skyink) 10%,transparent);color:var(--skyink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--skyink) 35%,transparent)}
+.btn.dark{background:var(--skyink);color:light-dark(#ffffff,#0c304d)}
+.btn.o{background:var(--orange);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* Ticket de caisse */
+.ticketwrap{display:flex;justify-content:center;align-items:flex-end;position:relative}
+.ticket{width:min(100%,390px);background:var(--paper);color:var(--paperink);font:14px/1.45 "IBM Plex Mono",ui-monospace,monospace;padding:26px 24px 40px;rotate:-1.6deg;transform-origin:50% 100%;
+  filter:drop-shadow(0 18px 30px rgba(8,30,55,.28));
+  -webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/14px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 51% repeat-x;
+  mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/14px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 51% repeat-x;
+  margin-bottom:-14px;animation:print .9s var(--ease) both .15s}
+@keyframes print{from{clip-path:inset(0 0 100% 0);translate:0 -24px}to{clip-path:inset(0 0 0 0);translate:0 0}}
+.t-head{text-align:center;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.t-meta{text-align:center;color:var(--papersoft);font-size:12px;margin:2px 0 14px}
+.t-rule{border:0;border-top:1.5px dashed #c7cdd5;margin:12px 0}
+.t-line{display:flex;align-items:baseline;gap:6px;padding:2px 0;position:relative}
+.t-line .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;max-width:62%}
+.t-line .d{flex:1;border-bottom:1.5px dotted #c7cdd5;translate:0 -4px;min-width:12px}
+.t-line .v{white-space:nowrap;font-variant-numeric:tabular-nums}
+.t-line.kill{color:#c2410c}
+.t-line.kill .n,.t-line.kill .v{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--orange)}
+.t-line.kill::before{content:"";position:absolute;left:-20px;top:5px;width:14px;height:14px;background:var(--orange);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='6' cy='6' r='3' fill='none' stroke='black' stroke-width='2.4'/%3E%3Ccircle cx='6' cy='18' r='3' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M8.5 7.5L21 19M8.5 16.5L21 5' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='6' cy='6' r='3' fill='none' stroke='black' stroke-width='2.4'/%3E%3Ccircle cx='6' cy='18' r='3' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M8.5 7.5L21 19M8.5 16.5L21 5' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.t-line.dead{color:#9aa3ae}
+.t-line.dead .n,.t-line.dead .v{text-decoration:line-through}
+.t-line.more{color:var(--papersoft)}
+.t-total{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:20px;margin-top:4px}
+.t-sub{display:flex;justify-content:space-between;font-size:13px;color:var(--papersoft)}
+.t-cut{display:flex;justify-content:space-between;font-weight:600;color:#c2410c;margin-top:6px}
+.t-saved{display:flex;justify-content:space-between;font-weight:600;color:#15803d}
+.t-bar{height:44px;margin:16px 8px 6px;background:repeating-linear-gradient(90deg,#1a2433 0 2px,#0000 2px 4px,#1a2433 4px 7px,#0000 7px 8px,#1a2433 8px 9px,#0000 9px 12px,#1a2433 12px 15px,#0000 15px 17px)}
+.t-foot{text-align:center;font-size:12px;color:var(--papersoft)}
+.t-empty{text-align:center;color:var(--papersoft);padding:10px 0}
+
+/* ---------- Main ---------- */
+main{padding:clamp(32px,5vw,56px) 0 clamp(40px,6vw,72px)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(24px,3.5vw,48px);align-items:start}
+.cols>section{container-type:inline-size}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{font-size:clamp(26px,3vw,32px);margin-right:auto}
+.tabs{display:flex;background:var(--panel);border-radius:12px;padding:4px;gap:2px}
+.tabs button{border:0;background:none;border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px;font-weight:500;color:var(--soft);transition:background-color .15s ease,color .15s ease}
+.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
+.tabs button b{font-weight:600;margin-left:4px;font-variant-numeric:tabular-nums}
+select{border:0;box-shadow:0 0 0 1px var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;min-height:44px;font-size:16px}
+.note{font-size:14px;color:var(--soft);margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:6px 14px}
+.link{background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-size:14px;min-height:40px;font-weight:500}
+
+.list{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,170px) auto;gap:8px 16px;align-items:center;padding:14px 10px;border-radius:16px;transition:background-color .15s ease}
+.row+.row{box-shadow:0 -1px 0 var(--line)}
+@media(hover:hover){.row:hover{background:var(--panel)}.row:hover+.row,.row:hover{box-shadow:none}}
+.logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-family:Outfit;font-weight:700;font-size:21px;color:#fff;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 2px 6px color-mix(in srgb,var(--c) 35%,transparent);position:relative}
+.row.dead .logo{filter:grayscale(1);opacity:.6}
+.row.kill .logo::after{content:"";position:absolute;inset:-4px;border-radius:18px;box-shadow:0 0 0 2.5px var(--orange)}
+.who b{font-weight:600;display:block;line-height:1.25;font-size:16.5px}
+.who small{font-size:13px;color:var(--soft)}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--orangeink);background:color-mix(in srgb,var(--orange) 15%,transparent);border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:2px}
+.cost{font-size:13px;color:var(--soft)}
+.cost b{font-family:Outfit;font-weight:600;font-size:21px;color:var(--ink)}
+.meter{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .35s var(--ease),background-color .2s ease}
+.row.kill .meter i{background:var(--orange)}
+.row.dead .who b,.row.dead .cost b{text-decoration:line-through;color:var(--soft)}
+.acts{display:flex;gap:4px;align-items:center}
+.seg{display:flex;background:var(--panel);border-radius:12px;padding:3px}
+.row:hover .seg{background:var(--bg)}
+.seg button{border:0;background:none;border-radius:9px;font-size:13px;font-weight:500;padding:6px 10px;min-height:38px;color:var(--soft);transition:background-color .15s ease,color .15s ease,scale .12s var(--ease)}
+.seg button:active{scale:.96}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
+.row:hover .seg button[aria-pressed=true]{background:var(--panel)}
+.seg button.k[aria-pressed=true]{background:var(--orange);color:#fff}
+.icon{border:0;background:none;border-radius:12px;width:44px;height:44px;display:grid;place-items:center;color:var(--soft);transition:background-color .15s ease,color .15s ease}
+.icon:hover{background:var(--bg);color:var(--ink)}
+.empty{padding:40px 10px;color:var(--soft)}
+.empty b{display:block;color:var(--ink);font-family:Outfit;font-size:20px;font-weight:600;margin-bottom:4px}
+
+@container (max-width:680px){
+.row{grid-template-columns:48px minmax(0,1fr) minmax(0,120px)}
+.cost{text-align:right}
+.acts{grid-column:2/-1;grid-row:2;justify-content:space-between}
+}
+@container (max-width:400px){
+.row{grid-template-columns:48px minmax(0,1fr);padding-inline:4px}
+.cost{grid-column:2;text-align:left}
+.acts{grid-column:1/-1;grid-row:3}
+}
+
+/* Side */
+aside{display:grid;gap:18px}
+.card{background:var(--panel);border-radius:22px;padding:22px}
+.card h2{font-size:21px;margin-bottom:6px}
+.card>p{margin:0 0 14px;font-size:14px;color:var(--soft)}
+.drop{position:relative;border-radius:14px;background:var(--bg);box-shadow:0 0 0 1px var(--line);transition:box-shadow .15s ease}
+.drop.over{box-shadow:0 0 0 2px var(--orange)}
+textarea{display:block;width:100%;min-height:150px;border:0;border-radius:14px;background:none;padding:12px 14px;font:14px/1.5 "IBM Plex Mono",ui-monospace,monospace;resize:vertical}
+textarea:focus-visible{outline-offset:0}
+textarea::placeholder,input::placeholder{color:var(--soft);opacity:.75}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+label.file{position:relative;overflow:hidden;cursor:pointer}
+label.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.found{margin-top:14px;display:grid;gap:6px}
+.found h3{font-size:17px;margin-bottom:2px}
+.found p{font-size:14px;margin:0}
+.found label{display:flex;gap:12px;align-items:center;padding:8px 12px 8px 8px;border-radius:12px;background:var(--bg);font-size:14px;min-height:52px;cursor:pointer;box-shadow:var(--shadow)}
+.found .logo{width:34px;height:34px;border-radius:10px;font-size:15px;flex:none}
+.found label>span{margin-left:auto;font-weight:600;white-space:nowrap}
+.found label small{color:var(--soft);display:block;font-size:12px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange);flex:none;margin:0 0 0 4px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.form .full{grid-column:1/-1}
+.form label{font-size:13px;color:var(--soft);display:grid;gap:4px;font-weight:500}
+.form input,.form select{border:0;box-shadow:0 0 0 1px var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;min-height:46px;font-size:16px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chips button{border:0;background:var(--bg);border-radius:999px;padding:5px 12px 5px 6px;min-height:38px;font-size:13px;font-weight:500;box-shadow:0 0 0 1px var(--line);display:flex;align-items:center;gap:7px;transition:box-shadow .15s ease,scale .12s var(--ease)}
+.chips button:active{scale:.96}
+.chips i{width:22px;height:22px;border-radius:7px;background:var(--c);color:#fff;font:700 11px/22px Outfit;text-align:center;font-style:normal}
+@media(hover:hover){.chips button:hover{box-shadow:0 0 0 1px var(--ink)}}
+
+/* ---------- Comment ça marche ---------- */
+.how{background:var(--panel);padding:clamp(44px,7vw,88px) 0}
+.how h2.title{font-size:clamp(32px,4.4vw,48px);max-width:18ch}
+.how .intro{font-size:18px;color:var(--soft);max-width:60ch;margin:14px 0 36px}
+.steps4{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.5vw,28px);counter-reset:s}
+.steps4 li{counter-increment:s;position:relative;padding-top:58px}
+.steps4 li::before{content:counter(s);position:absolute;top:0;left:0;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 19px Outfit}
+.steps4 li:not(:last-child)::after{content:"";position:absolute;top:21px;left:52px;right:-14px;border-top:2px dashed color-mix(in srgb,var(--ink) 25%,transparent)}
+.steps4 h3{font-size:19px;margin-bottom:8px}
+.steps4 p{margin:0;font-size:15px;color:var(--soft)}
+.steps4 code{font:13px "IBM Plex Mono",monospace;background:var(--bg);border-radius:6px;padding:1px 5px;color:var(--ink)}
+.calcgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,36px);margin-top:clamp(36px,5vw,56px)}
+.sheet{background:var(--bg);border-radius:22px;padding:clamp(20px,3vw,30px)}
+.sheet h3{font-size:22px;margin-bottom:6px}
+.sheet>p{margin:0 0 18px;color:var(--soft);font-size:15px}
+.mults{display:grid;gap:8px}
+.mult{display:grid;grid-template-columns:112px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:14px}
+.mult .track{height:26px;border-radius:8px;background:var(--panel);overflow:hidden}
+.mult .track i{display:block;height:100%;background:var(--ink);border-radius:8px;min-width:8px}
+.mult.hl .track i{background:var(--orange)}
+.mult b{font-family:Outfit;font-weight:600;font-size:17px;text-align:right}
+.example{margin-top:22px;background:var(--panel);border-radius:14px;padding:16px 18px;font-size:15px}
+.example .eq{font-family:"IBM Plex Mono",monospace;font-size:clamp(15px,1.8vw,18px);font-weight:500;margin:6px 0;color:var(--ink)}
+.example .eq b{color:var(--orangeink)}
+.example p{margin:0;color:var(--soft)}
+.cats{display:grid;gap:12px}
+.cat{display:grid;gap:5px}
+.cat div{display:flex;justify-content:space-between;font-size:14px}
+.cat div b{font-weight:600;font-variant-numeric:tabular-nums}
+.cat .track{height:10px;border-radius:5px;background:var(--panel);overflow:hidden;display:flex}
+.cat .track i{height:100%;background:var(--ink)}
+.cat .track i.k{background:var(--orange)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.5vw,28px);margin-top:clamp(28px,4vw,44px)}
+.rules h3{font-size:18px;margin-bottom:6px}
+.rules p{margin:0;font-size:15px;color:var(--soft)}
+.rules p b{color:var(--ink);font-weight:600}
+
+footer{padding:28px 0;font-size:13px;color:var(--soft)}
+
+/* Dialog */
+dialog{border:0;border-radius:24px;padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,23,38,.5)}
+dialog[open]{animation:pop .22s var(--ease)}
+dialog[open]::backdrop{animation:fade .22s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes fade{from{opacity:0}}
+.dh{display:flex;align-items:center;gap:14px;padding:18px 18px 18px 22px;background:var(--sky);color:var(--skyink);position:sticky;top:0;z-index:1}
+.dh .logo{width:44px;height:44px;font-size:19px}
+.dh h2{font-size:24px;margin-right:auto}
+.dh .icon{color:inherit}
+.dh .icon:hover{background:color-mix(in srgb,var(--skyink) 12%,transparent);color:inherit}
+.db{padding:20px 22px 24px;display:grid;gap:24px}
+.db h3{font-size:18px;margin-bottom:10px}
+.db .steps{margin:0;padding-left:22px;display:grid;gap:6px}
+.warn{background:color-mix(in srgb,var(--orange) 12%,transparent);border-radius:12px;padding:10px 14px;font-size:14px;margin:12px 0 0}
+pre.letter{white-space:pre-wrap;background:var(--panel);border-radius:14px;padding:16px;font:14px/1.55 Inter,sans-serif;margin:0;max-height:300px;overflow:auto}
+.src{font-size:13px;color:var(--soft);margin:8px 0 0;overflow-wrap:anywhere}
+.vbadge{font-size:13px;color:var(--soft);margin:10px 0 0;padding-left:22px;position:relative}
+.vbadge::before{content:"";position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--soft)}
+.vbadge.ok{color:light-dark(#15803d,#6ee7a0)}
+.vbadge.ok::before{box-shadow:none;background:#16a34a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.mynotes{background:var(--panel);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px}
+.mynotes p{margin:2px 0 0;white-space:pre-wrap}
+.dsum{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:-8px}
+.dsum b{color:var(--ink);font-weight:600}
+
+.toast{position:fixed;left:50%;bottom:20px;width:max-content;max-width:calc(100vw - 32px);translate:-50% 0;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .2s var(--ease),translate .2s var(--ease);z-index:10}
+.toast[hidden]{display:flex;opacity:0;translate:-50% 10px;pointer-events:none}
+.toast button{background:none;border:0;color:var(--orange);font-weight:600;min-height:36px;padding:0 8px}
+
+@media(max-width:960px){.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}.steps4 li:nth-child(2)::after{display:none}.calcgrid,.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.hero,.cols{grid-template-columns:minmax(0,1fr)}.pitch{padding-bottom:8px}.ticket{rotate:-1deg}}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}.steps4{grid-template-columns:minmax(0,1fr)}.steps4 li::after{display:none}.ticket{padding-inline:28px}.mult{grid-template-columns:92px minmax(0,1fr) 40px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticket,dialog[open],dialog[open]::backdrop{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="./" style="color:inherit;text-decoration:none">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="6" cy="18" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.6 7.6L21 19M8.6 16.4L21 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        Subscription Killer
+      </a>
+      <small><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Tout reste dans ton navigateur</small>
+    </div>
+    <div class="hero">
+      <div class="pitch">
+        <p class="lead">Tes abonnements te coûtent</p>
+        <div class="big num" id="total">0<span>€</span></div>
+        <p class="sub" id="headline">par an.</p>
+        <div class="cta">
+          <a class="btn dark" href="#trouver">Analyser mon relevé</a>
+          <a class="btn on-sky" href="#calcul">Comment c'est calculé</a>
+        </div>
+      </div>
+      <div class="ticketwrap">
+        <div class="ticket" id="ticket" role="img" aria-label="Ticket récapitulatif de tes abonnements"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="cols">
+    <section aria-labelledby="listTitle">
+      <div class="bar">
+        <h2 id="listTitle">Tes abonnements</h2>
+        <div class="tabs" role="group" aria-label="Filtrer" id="tabs"></div>
+        <select id="sort" aria-label="Trier">
+          <option value="cost">Plus chers d'abord</option>
+          <option value="prio">Suspects d'abord</option>
+          <option value="name">Par nom</option>
+        </select>
+      </div>
+      <p class="note" id="sampleNote" hidden>Données d'exemple tirées d'un faux relevé. <button class="link" id="clearSample">Vider la liste</button></p>
+      <ul class="list" id="list"></ul>
+    </section>
+
+    <aside>
+      <div class="card" id="trouver">
+        <h2>Trouver mes abonnements</h2>
+        <p>Colle 2 ou 3 mois de relevé bancaire, ou glisse ici le CSV de ta banque.</p>
+        <div class="drop" id="drop">
+          <textarea id="stmt" aria-label="Lignes du relevé bancaire" placeholder="05/11/2026  CB NETFLIX.COM      -14,99&#10;08/11/2026  CB SPOTIFY P2F3A    -12,14&#10;14/11/2026  PRLV MEDITAPP      -7,99"></textarea>
+        </div>
+        <div class="btns">
+          <button class="btn" id="scan">Analyser</button>
+          <label class="btn ghost file">Importer un fichier<input type="file" id="file" accept=".csv,.txt,text/csv,text/plain"></label>
+          <button class="btn ghost" id="demo">Relevé d'exemple</button>
+        </div>
+        <div class="found" id="found"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ajouter à la main</h2>
+        <p>N'importe quel abonnement, même absent du catalogue : appli, box, assurance, journal… Tu pourras ensuite ajouter ta catégorie, ton lien de résiliation et tes notes.</p>
+        <div class="chips" id="chips"></div>
+        <form class="form" id="addForm">
+          <label class="full">Nom<input id="aName" required placeholder="Ex. Netflix"></label>
+          <label>Prix (€)<input id="aPrice" inputmode="decimal" required placeholder="9,99"></label>
+          <label>Prélevé tous les<select id="aFreq"></select></label>
+          <button class="btn full" type="submit">Ajouter</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<section class="how" id="calcul" aria-labelledby="howTitle">
+  <div class="wrap">
+    <h2 class="title" id="howTitle">Comment c'est calculé</h2>
+    <p class="intro">L'analyse tourne entièrement dans ton navigateur : ton relevé n'est envoyé nulle part. Voici ce qui se passe quand tu cliques sur « Analyser ».</p>
+    <ol class="steps4">
+      <li><h3>Lire chaque ligne</h3><p>Dans chaque ligne, on repère la date, le libellé et le montant. Les crédits (salaire, remboursements, virements reçus), le loyer, les retraits et les impôts sont ignorés.</p></li>
+      <li><h3>Reconnaître le service</h3><p>Le libellé est comparé à une liste de <span id="nCat">27</span> services : <code>CB NETFLIX.COM</code> devient Netflix. Pour les autres, un libellé qui revient au moins 2 fois avec un montant à 10 % près est signalé « à vérifier ».</p></li>
+      <li><h3>Trouver le rythme</h3><p>On mesure l'écart moyen entre deux prélèvements : moins de 10 jours, c'est chaque semaine ; jusqu'à 29 jours, toutes les 4 semaines ; jusqu'à 45 jours, chaque mois ; jusqu'à 120 jours, chaque trimestre ; au-delà, chaque année.</p></li>
+      <li><h3>Calculer le coût par an</h3><p>On prend le dernier montant prélevé et on le multiplie par le nombre de prélèvements dans une année. Tu peux corriger le prix ou le rythme à tout moment.</p></li>
+    </ol>
+
+    <div class="calcgrid">
+      <div class="sheet">
+        <h3>Combien de prélèvements par an</h3>
+        <p>Le multiplicateur appliqué au prix selon le rythme.</p>
+        <div class="mults" id="mults"></div>
+        <div class="example" id="example"></div>
+      </div>
+      <div class="sheet">
+        <h3>Où part ton argent</h3>
+        <p>Coût par an de tes abonnements actifs, par catégorie. En orange, la part que tu as marquée à résilier.</p>
+        <div class="cats" id="cats"></div>
+      </div>
+    </div>
+
+    <div class="rules">
+      <div><h3>Les totaux</h3><p><b>Total par an</b> : la somme des abonnements gardés et à résilier. <b>Par mois</b> : ce total divisé par 12. Les abonnements résiliés n'y comptent plus.</p></div>
+      <div><h3>Les économies</h3><p><b>À couper</b> : la somme par an des abonnements marqués « À résilier ». <b>Déjà économisé</b> : la somme par an de ceux marqués « Résilié ».</p></div>
+      <div><h3>Les suspects</h3><p>Un abonnement que tu gardes mais que tu n'as <b>pas utilisé depuis plus d'un mois</b>, ou dont tu ne sais plus si tu t'en sers. C'est la première cible à examiner.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap" id="foot"></footer>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dh">
+    <div class="logo" id="dLogo" aria-hidden="true"></div>
+    <h2 id="dTitle"></h2>
+    <button class="icon" id="dClose" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="db" id="dBody"></div>
+</dialog>
+
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo">Annuler</button></div>
+
+<script>
+{
+const FREQ = {hebdo:{n:52,l:'semaine',p:'chaque semaine'},'4sem':{n:13,l:'4 semaines',p:'toutes les 4 semaines'},mensuel:{n:12,l:'mois',p:'chaque mois'},trimestriel:{n:4,l:'trimestre',p:'chaque trimestre'},annuel:{n:1,l:'an',p:'chaque année'}};
+
+const VERIFIED_ON='17 décembre 2026';
+// v : 's' = étapes vérifiées sur le site officiel, 'p' = prix vérifié sur le site officiel (le 17/12/2026)
+// [key, nom, catégorie, prix, fréquence, motif dans le relevé, lien, étapes, couleur, alerte, v]
+const CAT = [
+ ['netflix','Netflix','Streaming',14.99,'mensuel','NETFLIX','https://www.netflix.com/cancelplan','Ouvre « Gérer votre abonnement » (netflix.com/cancelplan) > Annuler > Finaliser l\'annulation. Se déconnecter ou supprimer l\'appli ne résilie pas.','#e50914',null,'sp'],
+ ['spotify','Spotify','Musique',12.14,'mensuel','SPOTIFY','https://www.spotify.com/fr/account/subscription/manage/','Ouvre « Gérer votre abonnement » > Annuler l\'abonnement. Premium reste actif jusqu\'à la prochaine date de facturation. Pas de bouton Annuler ? Ton abonnement est facturé par un tiers (opérateur, store) : résilie chez lui.','#1db954',null,'sp'],
+ ['prime','Amazon Prime','Streaming',6.99,'mensuel','AMAZON PRIME|AMZN PRIME|PRIME VIDEO|AMZN\\s*\\*?\\s*PRIME','https://www.amazon.fr/gp/primecentral','Compte > Abonnement Prime > Mettre fin à l\'abonnement.','#00a8e1',null,''],
+ ['disney','Disney+','Streaming',10.99,'mensuel','DISNEY','https://www.disneyplus.com/account','Connecte-toi > choisis ton profil > Compte > ton abonnement > Résilier l\'abonnement > Continuer pour résilier. La résiliation prend effet à la fin de la période payée.','#113ccf',null,'sp'],
+ ['canal','Canal+','Streaming',24.99,'mensuel','CANAL\\s*\\+|CANALPLUS|CANAL PLUS','https://www.canalplus.com','Espace client > Mon abonnement > Résilier.','#1c1c1c','Beaucoup d\'offres Canal+ ont un engagement de 12 ou 24 mois : vérifie la date de fin avant de résilier.',''],
+ ['max','HBO Max','Streaming',9.99,'mensuel','HBO\\s*MAX|HBOMAX|\\bHBO\\b|\\bMAX\\b','https://www.hbomax.com/subscription','Ouvre hbomax.com/subscription pour voir qui te facture. Si c\'est HBO Max : Résilier mon abonnement. Si c\'est Apple, Google, Amazon ou ton opérateur, résilie chez eux.','#002be7',null,'s'],
+ ['deezer','Deezer','Musique',11.99,'mensuel','DEEZER','https://support.deezer.com/hc/fr/articles/214349245','Dans l\'appli : Paramètres > Gestion de l\'abonnement > Résilier mon abonnement, puis confirme. Deezer t\'envoie un e-mail de confirmation. Payé via Apple ou ton opérateur (Orange…) : résilie chez eux.','#a238ff',null,'sp'],
+ ['youtube','YouTube Premium','Musique',12.99,'mensuel','YOUTUBE','https://www.youtube.com/paid_memberships','Ouvre youtube.com/paid_memberships > Gérer l\'abonnement > Désactiver > Continuer pour annuler > choisis un motif > Oui, annuler. Payé via Apple ou Google Play : résilie depuis le store.','#ff0033',null,'s'],
+ ['apple','Apple (App Store, iCloud+, Music)','Cloud',0.99,'mensuel','APPLE\\.COM|ITUNES|APPLE SERVICES','https://account.apple.com/account/manage/section/subscriptions','Sur iPhone : Réglages > ton nom > Abonnements > choisis l\'abonnement > Annuler l\'abonnement. Sur le web : account.apple.com, rubrique Abonnements. Un seul prélèvement « Apple.com/bill » peut regrouper plusieurs abonnements : regarde-les tous.','#5b6470',null,'sp'],
+ ['gplay','Google Play','Logiciel',4.99,'mensuel','GOOGLE\\s*\\*?\\s*PLAY|GOOGLE PLAY','https://play.google.com/store/account/subscriptions','Google Play > Abonnements > choisis l\'abonnement > Annuler l\'abonnement. Désinstaller l\'appli ne résilie pas. Tu gardes l\'accès jusqu\'à la fin de la période payée.','#01875f',null,'s'],
+ ['gone','Google One','Cloud',1.99,'mensuel','GOOGLE\\s*\\*?\\s*ONE|GOOGLE STORAGE','https://one.google.com/settings','Google One > Paramètres > Résilier l\'abonnement.','#4285f4',null,'p'],
+ ['basicfit','Basic-Fit','Sport',29.99,'4sem','BASIC.?FIT','https://www.basic-fit.com/fr-fr/service/cancellation','Remplis le formulaire d\'annulation en ligne : numéro de membre, date de naissance et motif.','#f47b20','Prélèvement toutes les 4 semaines, soit 13 fois par an. L\'offre Annuel Flex impose 52 semaines, puis un préavis de 4 semaines : vérifie ta formule.','sp'],
+ ['fitnesspark','Fitness Park','Sport',34.95,'mensuel','FITNESS PARK','https://www.fitnesspark.fr','Espace adhérent ou accueil du club. Sinon, lettre recommandée avec accusé de réception.','#d4001a','Les salles de sport ont souvent un engagement et un préavis : lis ton contrat avant d\'envoyer la lettre.',''],
+ ['chatgpt','ChatGPT Plus','Logiciel',23,'mensuel','OPENAI|CHATGPT','https://help.openai.com/en/articles/7232927-how-do-i-cancel-my-chatgpt-plus-subscription','Sur chatgpt.com : menu du compte > Paramètres > Facturation > Annuler l\'abonnement, au moins 24 h avant la prochaine facturation. Pris via Google Play ou l\'App Store : résilie depuis le store.','#10a37f',null,'sp'],
+ ['m365','Microsoft 365','Logiciel',99,'annuel','MICROSOFT|MSFT','https://account.microsoft.com/services','Compte Microsoft > Services et abonnements > Gérer > Annuler l\'abonnement.','#d83b01',null,''],
+ ['gamepass','Xbox Game Pass','Jeux',14.99,'mensuel','XBOX|GAME PASS','https://support.xbox.com/fr-FR/help/subscriptions-billing/manage-subscriptions/cancel-recurring-billing-or-subscription','Compte Microsoft > Services et abonnements > Game Pass > Gérer > Annuler, ou depuis la console.','#107c10',null,''],
+ ['psplus','PlayStation Plus','Jeux',8.99,'mensuel','PLAYSTATION|SONY INTERACTIVE|\\bPSN\\b','https://www.playstation.com/fr-fr/ps-plus/','Console : Paramètres > Utilisateurs et comptes > Compte > Paiement et abonnements > Abonnements > Désactiver le renouvellement automatique.','#0070d1',null,''],
+ ['adobe','Adobe Creative Cloud','Logiciel',14.99,'mensuel','ADOBE','https://account.adobe.com/plans','Compte Adobe > Offres > Gérer l\'offre > Annuler l\'offre.','#eb1000','Sur l\'offre annuelle payée au mois, Adobe peut facturer des frais si tu résilies avant la fin de l\'année.',''],
+ ['dropbox','Dropbox','Cloud',9.99,'mensuel','DROPBOX','https://www.dropbox.com/account/plan','Paramètres > Offre > Annuler l\'offre.','#0061ff',null,'p'],
+ ['duolingo','Duolingo Super','Logiciel',84.99,'annuel','DUOLINGO','https://www.duolingo.com','Si tu l\'as pris sur le store, résilie depuis l\'App Store ou Google Play. Sinon : duolingo.com > Paramètres > Abonnement.','#58cc02',null,''],
+ ['uberone','Uber One','Livraison',5.99,'mensuel','UBER\\s*\\*?\\s*ONE','https://www.uber.com/fr/fr/u/uber-one/','Dans l\'appli Uber : Compte > Uber One > Gérer l\'abonnement > Résilier, au plus tard 24 h avant la date de facturation.','#1f1f1f',null,'sp'],
+ ['deliveroo','Deliveroo Plus','Livraison',5.99,'mensuel','DELIVEROO','https://deliveroo.fr/fr/faq','Appli ou site : Votre compte > Deliveroo Plus > Résilier votre abonnement, avant la fin de la période en cours.','#00b8a9',null,'s'],
+ ['tinder','Tinder','Rencontre',14.99,'mensuel','TINDER','https://tinder.com','Abonnement pris via le store : résilie depuis l\'App Store ou Google Play. Sinon : Paramètres > Gérer le compte de paiement.','#fd297b',null,''],
+ ['free','Free (box ou mobile)','Télécom',19.99,'mensuel','FREE MOBILE|FREE TELECOM|\\bFREE\\b','https://subscribe.free.fr/login/','Box : Espace abonné > Résiliation, ou lettre recommandée.','#cd1e25',null,''],
+ ['sfr','SFR','Télécom',24.99,'mensuel','\\bSFR\\b','https://www.sfr.fr/mon-espace-client/','Box : Espace client > Mon offre > Résilier, ou lettre recommandée.','#e2001a',null,''],
+ ['orange','Orange / Sosh','Télécom',24.99,'mensuel','ORANGE SA|\\bSOSH\\b|ORANGE MOBILE|ORANGE INTERNET','https://espace-client.orange.fr','Box : Espace client > Mon offre > Résilier.','#ff7900',null,''],
+ ['bouygues','Bouygues Telecom','Télécom',24.99,'mensuel','BOUYGUES|B\\s*AND\\s*YOU','https://www.bouyguestelecom.fr/mon-compte/demande-resiliation?contexte=LEGAL','Box : Espace client > Résilier mon contrat (demande en ligne).','#009dcc',null,'s']
+].map(([key,name,cat,price,freq,re,link,steps,color,warn,v])=>({key,name,cat,price,freq,re:new RegExp(re,'i'),link,steps,color,warn,vs:v.includes('s'),vp:v.includes('p')}));
+const RIO='Mobile : ne résilie pas toi-même. Appelle le 3179 pour recevoir ton RIO par SMS et donne-le au nouvel opérateur : l\'ancien contrat est résilié automatiquement le jour où ton numéro est transféré. Si tu as un engagement, les mois restants peuvent quand même t\'être facturés.';
+const CATS=['Streaming','Musique','Sport','Cloud','Logiciel','Jeux','Livraison','Télécom','Rencontre','Presse','Assurance','À vérifier','Autre'];
+const byKey = Object.fromEntries(CAT.map(c=>[c.key,c]));
+const OTHER_COLORS=['#6d5bd0','#0f8b8d','#c05621','#2b6cb0','#b83280','#2f855a'];
+
+const SAMPLE = `Date;Libellé;Montant
+02/09/2026;VIR SEPA RECU SALAIRE;+2150,00
+03/09/2026;PRLV SEPA FREE MOBILE;-19,99
+04/09/2026;CB BASIC-FIT FR 0309;-29,99
+05/09/2026;CB NETFLIX.COM;-14,99
+06/09/2026;CB CARREFOUR CITY 0609;-37,42
+08/09/2026;CB SPOTIFY P2F3A1;-12,14
+10/09/2026;PRLV AMAZON PRIME FR;-6,99
+12/09/2026;CB APPLE.COM/BILL;-2,99
+14/09/2026;CB MEDITAPP PREMIUM;-7,99
+15/09/2026;CB DISNEY PLUS;-9,99
+18/09/2026;CB OPENAI *CHATGPT SUBSCR;-23,00
+20/09/2026;CB SNCF CONNECT;-48,00
+21/09/2026;CB DUOLINGO;-84,99
+01/10/2026;VIR SEPA RECU SALAIRE;+2150,00
+02/10/2026;CB BASIC-FIT FR 0210;-29,99
+03/10/2026;PRLV SEPA FREE MOBILE;-19,99
+05/10/2026;CB NETFLIX.COM;-14,99
+07/10/2026;CB BOULANGERIE DU PARC;-6,40
+08/10/2026;CB SPOTIFY P8K2Q9;-12,14
+10/10/2026;PRLV AMAZON PRIME FR;-6,99
+12/10/2026;CB APPLE.COM/BILL;-2,99
+14/10/2026;CB MEDITAPP PREMIUM;-7,99
+15/10/2026;CB DISNEY PLUS;-9,99
+18/10/2026;CB OPENAI *CHATGPT SUBSCR;-23,00
+24/10/2026;CB CARREFOUR CITY 2410;-52,10
+30/10/2026;CB BASIC-FIT FR 3010;-29,99
+02/11/2026;VIR SEPA RECU SALAIRE;+2150,00
+03/11/2026;PRLV SEPA FREE MOBILE;-19,99
+05/11/2026;CB NETFLIX.COM;-14,99
+08/11/2026;CB SPOTIFY P1Z7W4;-12,14
+10/11/2026;PRLV AMAZON PRIME FR;-6,99
+12/11/2026;CB APPLE.COM/BILL;-2,99
+14/11/2026;CB MEDITAPP PREMIUM;-7,99
+15/11/2026;CB DISNEY PLUS;-9,99
+18/11/2026;CB OPENAI *CHATGPT SUBSCR;-23,00
+22/11/2026;CB FNAC PARIS;-89,99
+27/11/2026;CB BASIC-FIT FR 2711;-29,99`;
+
+const SAMPLE_USAGE = {netflix:'week',spotify:'week',basicfit:'old',prime:'month',apple:'week',disney:'old',chatgpt:'week',free:'week',duolingo:'unknown'};
+const SAMPLE_STATUS = {basicfit:'kill',disney:'kill'};
+
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = (n,d)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d??(Math.round(n*100)%100?2:0),maximumFractionDigits:d??2})+' €';
+const yearly = s=>s.price*FREQ[s.freq].n;
+const uid = ()=>Math.random().toString(36).slice(2,9);
+const USAGE = {week:'Utilisé cette semaine',month:'Utilisé ce mois-ci',old:'Pas utilisé depuis plus d\'un mois',unknown:'Je ne sais plus'};
+const suspect = s=>s.status==='keep'&&(s.usage==='old'||s.usage==='unknown');
+const colorOf = s=>(s.key&&byKey[s.key]?.color)||OTHER_COLORS[[...s.name].reduce((a,c)=>a+c.charCodeAt(0),0)%OTHER_COLORS.length];
+const short = n=>n.split(' (')[0];
+const safeUrl = u=>{u=(u||'').trim(); if(!u) return ''; if(!/^https?:\/\//i.test(u)) u='https://'+u; try{const x=new URL(u); return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}};
+const logo = (s,cls='logo')=>`<div class="${cls}" style="--c:${colorOf(s)}" aria-hidden="true">${esc((short(s.name).trim()[0]||'?').toUpperCase())}</div>`;
+
+/* ---------- Relevé : lecture et détection ---------- */
+// Lignes à ignorer : revenus, virements reçus, loyer, retraits, impôts, rechargements
+const SKIP=/SALAIRE|VIR(EMENT)?\s+(SEPA\s+)?RE[CÇ]U|EN VOTRE FAVEUR|REMBOURS|\bLOYER\b|RETRAIT|\bDAB\b|DGFIP|IMPOTS?|URSSAF|\bCAF\b|TOP-?UP/i;
+const MONTHS={janv:0,jan:0,fevr:1,fev:1,feb:1,mars:2,mar:2,avr:3,apr:3,mai:4,may:4,juin:5,jun:5,juil:6,jul:6,aout:7,aug:7,sept:8,sep:8,oct:9,nov:10,dec:11};
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function parseNum(s){
+  s=String(s||'').replace(/[€\s  ]|EUR/gi,'').replace('−','-');
+  if(!s) return NaN;
+  if(/,\d{1,2}$/.test(s)) s=s.replace(/\./g,'').replace(',','.'); else s=s.replace(/,/g,'');
+  return parseFloat(s);
+}
+function parseDate(s){
+  s=String(s||''); let m;
+  if((m=s.match(/(\d{4})-(\d{2})-(\d{2})/))) return new Date(+m[1],m[2]-1,+m[3]);
+  if((m=s.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/))){let y=m[3]?+m[3]:new Date().getFullYear(); if(y<100)y+=2000; return new Date(y,m[2]-1,+m[1]);}
+  if((m=norm(s).match(/\b(\d{1,2})\s+([a-z]+)\.?(?:\s+(\d{4}))?/))){const k=Object.keys(MONTHS).find(x=>m[2].startsWith(x)); if(k) return new Date(m[3]?+m[3]:new Date().getFullYear(),MONTHS[k],+m[1]);}
+  return null;
+}
+function splitCsv(line,d){
+  const out=[]; let cur='', q=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(q){ if(ch==='"'){ if(line[i+1]==='"'){cur+='"';i++} else q=false } else cur+=ch }
+    else if(ch==='"') q=true; else if(ch===d){out.push(cur);cur=''} else cur+=ch;
+  }
+  out.push(cur); return out.map(x=>x.trim());
+}
+// Fichier CSV de banque : on lit les colonnes par leur nom (date, libellé, montant ou débit/crédit)
+function parseCsv(lines){
+  const head=lines[0];
+  const d=[';','\t',','].map(c=>[c,splitCsv(head,c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const h=splitCsv(head,d).map(norm);
+  if(h.length<3) return null;
+  const find=(re,not)=>h.findIndex(x=>re.test(x)&&!(not&&not.test(x)));
+  let iDate=find(/date.?op|completed|^date$|date de l.?op/); if(iDate<0) iDate=find(/date/);
+  const iLabel=find(/libel|label|description|intitul|detail|nature|beneficiaire|merchant|operation/,/categor|date|account/);
+  const iAmt=find(/^montant|amount|^somme|^valeur$/);
+  const iDeb=find(/debit/);
+  if(iDate<0||iLabel<0||(iAmt<0&&iDeb<0)) return null;
+  const out=[];
+  for(const line of lines.slice(1)){
+    const f=splitCsv(line,d);
+    const label=(f[iLabel]||'').replace(/\s+/g,' ').trim();
+    if(!label||SKIP.test(label)) continue;
+    let amount;
+    if(iAmt>=0){ const v=parseNum(f[iAmt]); if(!(v<0)) continue; amount=-v; }
+    else { const v=parseNum(f[iDeb]); if(!(Math.abs(v)>0)) continue; amount=Math.abs(v); }
+    out.push({date:parseDate(f[iDate]),amount,label});
+  }
+  return out;
+}
+function parseLines(text){
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(!lines.length) return [];
+  const csv=parseCsv(lines);
+  if(csv) return csv;
+  const out=[];
+  let bDate=null, bLabel='';   // copier-coller d'appli : date, libellé et montant sur des lignes séparées
+  for(const line of lines){
+    if(SKIP.test(line)){ bLabel=''; continue; }
+    let date=null, rest=line, m;
+    if((m=rest.match(/(\d{4})-(\d{2})-(\d{2})/))){date=new Date(+m[1],m[2]-1,+m[3]);rest=rest.replace(m[0],' ')}
+    else if((m=rest.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/))){let y=m[3]?+m[3]:new Date().getFullYear(); if(y<100)y+=2000; date=new Date(y,m[2]-1,+m[1]); rest=rest.replace(m[0],' ')}
+    const nums=[...rest.matchAll(/([-+−]?)\s?(\d{1,3}(?:[ .  ]\d{3})*|\d+)[.,](\d{2})(?!\d)/g)];
+    if(!nums.length){
+      const dd=parseDate(line);
+      if(dd && line.length<24) bDate=dd;
+      else if(/[a-z]/i.test(line)) bLabel=line;
+      continue;
+    }
+    const a=nums[nums.length-1];
+    let label=rest.replace(a[0],' ').replace(/[;\t,"€]+|EUR/g,' ').replace(/\s+/g,' ').trim();
+    const blockAmount=!label;
+    if(blockAmount){ label=bLabel; date=date||bDate; bLabel=''; }
+    if(a[1]==='+'||!label) continue;
+    const amount=parseFloat(a[2].replace(/[ .  ]/g,'')+'.'+a[3]);
+    if(!amount) continue;
+    out.push({date,amount,label});
+  }
+  return out;
+}
+function keyOf(label){
+  return label.toUpperCase().replace(/PRLV|SEPA|PRELEVEMENT|PAIEMENT|CARTE|FACTURE|\bPAR\b|\bCB\b|\bX\d+|\*|[0-9]+/g,' ').replace(/[^A-ZÀ-Ü+ ]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,3).join(' ');
+}
+function freqFromDates(dates){
+  const ds=dates.filter(Boolean).sort((a,b)=>a-b);
+  if(ds.length<2) return null;
+  let sum=0; for(let i=1;i<ds.length;i++) sum+=(ds[i]-ds[i-1])/864e5;
+  const avg=sum/(ds.length-1);
+  if(avg<5) return null;
+  if(avg<10) return 'hebdo';
+  if(avg<29.5) return '4sem';
+  if(avg<45) return 'mensuel';
+  if(avg<120) return 'trimestriel';
+  if(avg<400) return 'annuel';
+  return null;
+}
+function detect(text){
+  const lines=parseLines(text), groups={};
+  for(const l of lines){
+    const c=CAT.find(c=>c.re.test(l.label));
+    const k=c?'c:'+c.key:'u:'+keyOf(l.label);
+    (groups[k]??={cat:c,label:l.label,items:[]}).items.push(l);
+  }
+  const res=[];
+  for(const g of Object.values(groups)){
+    const last=g.items.reduce((a,b)=>(b.date&&(!a.date||b.date>a.date))?b:a);
+    if(g.cat){
+      res.push({name:g.cat.name,key:g.cat.key,cat:g.cat.cat,price:last.amount,freq:freqFromDates(g.items.map(i=>i.date))||g.cat.freq,count:g.items.length,known:true});
+    } else if(g.items.length>=2){
+      const am=g.items.map(i=>i.amount), mn=Math.min(...am), mx=Math.max(...am);
+      if((mx-mn)/mx>0.1) continue;
+      const f=freqFromDates(g.items.map(i=>i.date));
+      if(!f) continue;
+      const nm=keyOf(g.label).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())||g.label;
+      res.push({name:nm,key:null,cat:'À vérifier',price:last.amount,freq:f,count:g.items.length,known:false});
+    }
+  }
+  return res.sort((a,b)=>b.price*FREQ[b.freq].n-a.price*FREQ[a.freq].n);
+}
+
+/* ---------- État ---------- */
+const LS='subkiller-v1';
+let state;
+function fromSample(){
+  return {sample:true,filter:'all',sort:'cost',me:{name:'',addr:'',client:''},subs:detect(SAMPLE).map(d=>({id:uid(),name:d.name,key:d.key,cat:d.cat,price:d.price,freq:d.freq,status:SAMPLE_STATUS[d.key]||'keep',usage:SAMPLE_USAGE[d.key]||'unknown'}))};
+}
+function save(){ try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){} }
+function boot(data){
+  if(data&&data.subs) state=data;
+  else { let s=null; try{s=JSON.parse(localStorage.getItem(LS))}catch(e){} state=s&&s.subs?s:fromSample(); }
+  state.me??={name:'',addr:'',client:''};
+  start();
+}
+window.claude?.hot?.snapshot(()=>state);
+
+/* ---------- Rendu ---------- */
+function totals(){
+  const subs=state.subs;
+  const sum=f=>subs.filter(f).reduce((a,s)=>a+yearly(s),0);
+  return {total:sum(s=>s.status!=='dead'),kill:sum(s=>s.status==='kill'),dead:sum(s=>s.status==='dead'),active:subs.filter(s=>s.status!=='dead').length};
+}
+function renderTicket(t){
+  const today=new Date().toLocaleDateString('fr-FR');
+  const rows=[...state.subs].sort((a,b)=>(a.status==='dead')-(b.status==='dead')||yearly(b)-yearly(a));
+  const shown=rows.slice(0,8), rest=rows.slice(8);
+  const line=(cls,n,v)=>`<div class="t-line ${cls}"><span class="n">${esc(n)}</span><span class="d"></span><span class="v">${v}</span></div>`;
+  $('ticket').innerHTML=`
+    <div class="t-head">Subscription Killer</div>
+    <div class="t-meta">Ticket du ${today}, coût par an</div>
+    ${rows.length?shown.map(s=>line(s.status,short(s.name),eur(yearly(s),2))).join('')+(rest.length?line('more',`+ ${rest.length} autre${rest.length>1?'s':''}`,eur(rest.reduce((a,s)=>a+(s.status==='dead'?0:yearly(s)),0),2)):''):'<div class="t-empty">Aucun abonnement pour l\'instant</div>'}
+    <hr class="t-rule">
+    <div class="t-total"><span>TOTAL / AN</span><span class="num">${eur(t.total,2)}</span></div>
+    <div class="t-sub"><span>Soit par mois</span><span class="num">${eur(t.total/12,2)}</span></div>
+    <hr class="t-rule">
+    <div class="t-cut"><span>À couper</span><span class="num">${eur(t.kill,2)}</span></div>
+    <div class="t-saved"><span>Déjà économisé</span><span class="num">${eur(t.dead,2)}</span></div>
+    <div class="t-bar" aria-hidden="true"></div>
+    <div class="t-foot">Ne paie plus pour ce que tu n'utilises pas</div>`;
+}
+function renderHow(t){
+  $('nCat').textContent=CAT.length;
+  const freqsUsed=new Set(state.subs.map(s=>s.freq));
+  $('mults').innerHTML=Object.entries(FREQ).map(([k,v])=>`<div class="mult ${freqsUsed.has(k)?'hl':''}"><span>${v.p[0].toUpperCase()+v.p.slice(1)}</span><div class="track"><i style="width:${(v.n/52*100).toFixed(1)}%"></i></div><b class="num">×${v.n}</b></div>`).join('');
+  const act=state.subs.filter(s=>s.status!=='dead').sort((a,b)=>yearly(b)-yearly(a));
+  const ex=act.find(s=>s.freq==='4sem')||act[0];
+  if(!ex){ $('example').innerHTML='<p>Ajoute un abonnement pour voir le calcul avec tes propres chiffres. En orange, les rythmes présents dans ta liste.</p>'; }
+  else {
+    const n=FREQ[ex.freq].n;
+    $('example').innerHTML=`<p>Avec ta liste, ${esc(short(ex.name))} :</p>
+      <div class="eq num">${eur(ex.price,2)} × ${n} = <b>${eur(yearly(ex),2)}</b> par an</div>
+      <p>${ex.freq==='4sem'?`Prélevé toutes les 4 semaines, il passe 13 fois dans l'année, pas 12 : ${eur(ex.price,2)} de plus que ce qu'on croit.`:`Prélevé ${FREQ[ex.freq].p}.`} En orange, les rythmes présents dans ta liste.</p>`;
+  }
+  const by={};
+  for(const s of act){const c=(by[s.cat]??={cat:s.cat,total:0,kill:0});c.total+=yearly(s);if(s.status==='kill')c.kill+=yearly(s);}
+  const cats=Object.values(by).sort((a,b)=>b.total-a.total), mx=Math.max(1,...cats.map(c=>c.total));
+  $('cats').innerHTML=cats.length?cats.map(c=>`<div class="cat"><div><span>${esc(c.cat)}</span><b>${eur(c.total,0)}</b></div><div class="track" style="width:${(c.total/mx*100).toFixed(1)}%"><i style="flex:${c.total-c.kill}"></i><i class="k" style="flex:${c.kill}"></i></div></div>`).join(''):'<p style="color:var(--soft);margin:0">Rien à afficher pour l\'instant.</p>';
+}
+function render(){
+  const t=totals(), subs=state.subs;
+  $('total').innerHTML=esc(Math.round(t.total).toLocaleString('fr-FR'))+'<span>€</span>';
+  $('headline').textContent = t.total
+    ? `par an, soit ${eur(t.total/12,0)} chaque mois.${t.kill?` Tu peux en couper ${eur(Math.round(t.kill))}.`:''}`
+    : 'par an. Colle ton relevé pour lancer la chasse.';
+  renderTicket(t); renderHow(t);
+
+  const cnt={all:subs.length,kill:subs.filter(s=>s.status==='kill').length,dead:subs.filter(s=>s.status==='dead').length};
+  $('tabs').innerHTML=[['all','Tous'],['kill','À résilier'],['dead','Résiliés']].map(([f,l])=>`<button data-f="${f}" aria-pressed="${state.filter===f}">${l}<b>${cnt[f]}</b></button>`).join('');
+  $('sort').value=state.sort;
+  $('sampleNote').hidden=!state.sample||!subs.length;
+
+  let rows=subs.filter(s=>state.filter==='all'||s.status===state.filter);
+  rows.sort(state.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'fr'):
+            state.sort==='prio'?(a,b)=>(suspect(b)-suspect(a))||yearly(b)-yearly(a):
+            (a,b)=>(a.status==='dead')-(b.status==='dead')||yearly(b)-yearly(a));
+  const max=Math.max(1,...subs.map(yearly));
+  if(!rows.length){
+    $('list').innerHTML = subs.length
+      ? `<li class="empty"><b>Rien ici pour l'instant.</b>${state.filter==='kill'?'Marque un abonnement « À résilier » pour le voir ici.':'Les abonnements que tu marques « Résilié » s\'afficheront ici.'}</li>`
+      : `<li class="empty"><b>Ta liste est vide.</b>Colle les lignes de ton relevé dans « Trouver mes abonnements », ou ajoute un abonnement à la main.</li>`;
+    return;
+  }
+  $('list').innerHTML=rows.map(s=>{
+    const y=yearly(s);
+    return `<li class="row ${s.status}" data-id="${s.id}">
+      ${logo(s)}
+      <div class="who"><b>${esc(short(s.name))}${suspect(s)?'<span class="tag">Suspect</span>':''}</b><small>${esc(s.cat)}, ${esc(USAGE[s.usage].toLowerCase())}</small></div>
+      <div class="cost num"><b>${eur(y,0)}</b> / an<br>${eur(s.price)} ${FREQ[s.freq].p}<div class="meter"><i style="width:${(y/max*100).toFixed(1)}%"></i></div></div>
+      <div class="acts">
+        <div class="seg" role="group" aria-label="Statut de ${esc(s.name)}">
+          <button data-st="keep" aria-pressed="${s.status==='keep'}">Garder</button>
+          <button class="k" data-st="kill" aria-pressed="${s.status==='kill'}">À résilier</button>
+          <button data-st="dead" aria-pressed="${s.status==='dead'}">Résilié</button>
+        </div>
+        <button class="icon" data-open aria-label="Résilier ou modifier ${esc(s.name)}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.8" fill="currentColor"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/><circle cx="16" cy="10" r="1.8" fill="currentColor"/></svg></button>
+      </div></li>`;
+  }).join('');
+}
+function commit(){ save(); render(); }
+
+/* ---------- Toast + annuler ---------- */
+let undoFn=null, tTimer;
+function toast(msg,undo){
+  $('toastMsg').textContent=msg; undoFn=undo; $('toastUndo').hidden=!undo; $('toast').hidden=false;
+  clearTimeout(tTimer); tTimer=setTimeout(()=>{$('toast').hidden=true;undoFn=null},5000);
+}
+
+/* ---------- Fenêtre de résiliation ---------- */
+let openId=null;
+function letter(s){
+  const me=state.me;
+  const today=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  return `${me.name||'Prénom Nom'}
+${me.addr||'Adresse postale'}
+
+Service clients ${short(s.name)}
+
+Le ${today}
+
+Objet : résiliation de mon abonnement ${short(s.name)}
+Numéro client / contrat : ${me.client||'à compléter'}
+
+Madame, Monsieur,
+
+Je vous informe par la présente de ma décision de résilier mon abonnement ${short(s.name)}, à compter de la réception de ce courrier ou, le cas échéant, à la première échéance permise par mon contrat.
+
+Je vous demande de cesser tout prélèvement à partir de cette date et de m'adresser une confirmation écrite de la résiliation, précisant sa date de prise d'effet.
+
+Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.
+
+${me.name||'Prénom Nom'}`;
+}
+function openDlg(id){
+  const s=state.subs.find(x=>x.id===id); if(!s) return;
+  openId=id;
+  const c=s.key&&byKey[s.key];
+  $('dTitle').textContent=short(s.name);
+  $('dLogo').outerHTML=logo(s).replace('class="logo"','class="logo" id="dLogo"');
+  const freqOpts=Object.entries(FREQ).map(([k,v])=>`<option value="${k}" ${k===s.freq?'selected':''}>${v.l}</option>`).join('');
+  const usageOpts=Object.entries(USAGE).map(([k,v])=>`<option value="${k}" ${k===s.usage?'selected':''}>${v}</option>`).join('');
+  const catOpts=[...new Set([...CATS,s.cat])].map(k=>`<option ${k===s.cat?'selected':''}>${esc(k)}</option>`).join('');
+  const link=safeUrl(s.link)||(c&&c.link)||'';
+  $('dBody').innerHTML=`
+   <div class="dsum num" id="dSum"></div>
+   <section>
+     <h3>Comment résilier</h3>
+     ${c?`<ol class="steps">${c.steps.split(/(?<=\.)\s+(?=[A-ZÀ-Ü])/).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:
+     `<ol class="steps"><li>Cherche dans ton espace client un bouton « Résilier votre contrat » : il est obligatoire si tu as souscrit en ligne (depuis juin 2023).</li><li>Si tu l'as payé via l'App Store ou Google Play, résilie depuis le store : supprimer l'appli n'arrête pas le prélèvement.</li><li>Sinon, envoie la lettre ci-dessous en recommandé avec accusé de réception.</li></ol>`}
+     ${s.cat==='Télécom'?`<p class="warn">${esc(RIO)}</p>`:''}
+     ${c&&c.warn?`<p class="warn">${esc(c.warn)}</p>`:''}
+     ${s.notes?`<div class="mynotes"><b>Tes notes</b><p>${esc(s.notes)}</p></div>`:''}
+     <div class="btns">
+       ${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Ouvrir la page de résiliation</a>`:''}
+       <button class="btn o" id="dDone">${s.status==='dead'?'Remettre en actif':'C\'est résilié'}</button>
+     </div>
+     ${link?`<p class="src">${esc(link)}</p>`:''}
+     <p class="vbadge ${c&&c.vs&&!s.link?'ok':''}">${c?(c.vs?`Étapes vérifiées sur le site officiel le ${VERIFIED_ON}.`:`Étapes non vérifiées : le site n'a pas pu être consulté le ${VERIFIED_ON}. Elles peuvent avoir changé.`)+(c.vp?' Prix catalogue vérifié.':' Prix catalogue indicatif.'):(s.link||s.notes?'Service hors catalogue : étapes générales, complétées par ce que tu as ajouté.':'Service hors catalogue : étapes générales. Ajoute ton propre lien et tes notes dans « Modifier ».')}${c&&s.link?' Le lien est celui que tu as ajouté.':''}</p>
+   </section>
+   <section>
+     <h3>Lettre de résiliation</h3>
+     <div class="form" style="margin-bottom:12px">
+       <label>Ton nom<input id="mName" value="${esc(state.me.name)}" autocomplete="name"></label>
+       <label>N° client ou contrat<input id="mClient" value="${esc(state.me.client)}"></label>
+       <label class="full">Ton adresse<input id="mAddr" value="${esc(state.me.addr)}" autocomplete="street-address"></label>
+     </div>
+     <pre class="letter" id="letter">${esc(letter(s))}</pre>
+     <div class="btns"><button class="btn ghost" id="copyLetter">Copier la lettre</button></div>
+   </section>
+   <section>
+     <h3>Modifier</h3>
+     <div class="form">
+       <label class="full">Nom<input id="eName" value="${esc(s.name)}"></label>
+       <label>Prix (€)<input id="ePrice" inputmode="decimal" value="${String(s.price).replace('.',',')}"></label>
+       <label>Prélevé tous les<select id="eFreq">${freqOpts}</select></label>
+       <label>Catégorie<select id="eCat">${catOpts}</select></label>
+       <label>Utilisation<select id="eUsage">${usageOpts}</select></label>
+       <label class="full">Ton lien de résiliation<input id="eLink" type="url" inputmode="url" placeholder="https://…" value="${esc(s.link||'')}"></label>
+       <label class="full">Tes notes (n° de contrat, date de fin d'engagement, étapes…)<textarea id="eNotes" rows="3" style="min-height:84px;box-shadow:0 0 0 1px var(--line);background:var(--bg);font:16px/1.45 Inter,sans-serif">${esc(s.notes||'')}</textarea></label>
+     </div>
+     <div class="btns"><button class="btn ghost" id="eDel">Supprimer de la liste</button></div>
+   </section>`;
+  dSum(s);
+  if(!$('dlg').open) $('dlg').showModal();
+}
+function dSum(s){ $('dSum').innerHTML=`<span><b>${eur(yearly(s),2)}</b> par an</span><span>${eur(s.price)} ${FREQ[s.freq].p}</span>`; }
+
+function start(){
+  const nS=CAT.filter(c=>c.vs).length, nP=CAT.filter(c=>c.vp).length;
+  $('foot').textContent=`Catalogue vérifié le ${VERIFIED_ON} : étapes de résiliation confirmées sur le site officiel pour ${nS} services sur ${CAT.length}, prix confirmés pour ${nP}. Pour les autres, les sites n'ont pas pu être consultés : ouvre un abonnement pour voir son statut. Ce sont toujours les montants de ton relevé qui comptent, et pense à vérifier l'engagement de ton contrat avant de résilier.`;
+  $('aFreq').innerHTML=Object.entries(FREQ).map(([k,v])=>`<option value="${k}" ${k==='mensuel'?'selected':''}>${v.l}</option>`).join('');
+  $('chips').innerHTML=['netflix','spotify','prime','disney','youtube','basicfit','chatgpt','apple','deezer','canal','psplus','m365'].map(k=>{const c=byKey[k];return `<button type="button" data-k="${k}"><i style="--c:${c.color}">${esc(c.name[0])}</i>${esc(short(c.name))}</button>`}).join('');
+  render();
+
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.filter=b.dataset.f;commit()});
+  $('sort').addEventListener('change',e=>{state.sort=e.target.value;commit()});
+  $('clearSample').addEventListener('click',()=>{const prev=state.subs;state.subs=[];state.sample=false;commit();toast('Liste vidée',()=>{state.subs=prev;state.sample=true;commit()})});
+
+  $('list').addEventListener('click',e=>{
+    const row=e.target.closest('.row'); if(!row) return;
+    const s=state.subs.find(x=>x.id===row.dataset.id);
+    const st=e.target.closest('[data-st]');
+    if(st){ s.status=st.dataset.st; commit(); return; }
+    if(e.target.closest('[data-open]')) openDlg(s.id);
+  });
+
+  $('scan').addEventListener('click',scan);
+  $('demo').addEventListener('click',()=>{$('stmt').value=SAMPLE;scan()});
+  $('file').addEventListener('change',async e=>{const f=e.target.files[0]; if(!f) return; $('stmt').value=await f.text(); e.target.value=''; scan();});
+  const drop=$('drop');
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+  drop.addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];drop.classList.remove('over');if(!f)return;e.preventDefault();$('stmt').value=await f.text();scan();});
+
+  $('found').addEventListener('click',e=>{
+    if(!e.target.closest('#addFound')) return;
+    const picks=[...document.querySelectorAll('#found input:checked')].map(i=>lastFound[+i.value]);
+    if(state.sample){state.subs=[];state.sample=false}
+    let n=0;
+    for(const d of picks){
+      const ex=state.subs.find(s=>(d.key&&s.key===d.key)||s.name.toLowerCase()===d.name.toLowerCase());
+      if(ex){ex.price=d.price;ex.freq=d.freq;continue}
+      state.subs.push({id:uid(),name:d.name,key:d.key,cat:d.cat,price:d.price,freq:d.freq,status:'keep',usage:'unknown'}); n++;
+    }
+    $('found').innerHTML=''; commit();
+    toast(`${n} abonnement${n>1?'s':''} ajouté${n>1?'s':''}. Indique pour chacun si tu l'utilises encore.`);
+  });
+
+  $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const c=byKey[b.dataset.k];$('aName').value=short(c.name);$('aPrice').value=String(c.price).replace('.',',');$('aFreq').value=c.freq;$('aName').dataset.k=c.key;$('aPrice').focus()});
+  $('aName').addEventListener('input',e=>{delete e.target.dataset.k});
+  $('addForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const price=parseFloat($('aPrice').value.replace(/\s/g,'').replace(',','.'));
+    if(!(price>0)){ $('aPrice').setCustomValidity('Indique un prix, par exemple 9,99'); $('aPrice').reportValidity(); return; }
+    const name=$('aName').value.trim();
+    const k=$('aName').dataset.k || (CAT.find(c=>c.re.test(name))||{}).key || null;
+    if(state.sample){state.subs=[];state.sample=false}
+    state.subs.push({id:uid(),name,key:k,cat:k?byKey[k].cat:'Autre',price,freq:$('aFreq').value,status:'keep',usage:'unknown'});
+    const added=state.subs[state.subs.length-1];
+    e.target.reset(); delete $('aName').dataset.k; $('aFreq').value='mensuel'; commit();
+    if(k) toast(`${name} ajouté`); else openDlg(added.id);
+  });
+  $('aPrice').addEventListener('input',e=>e.target.setCustomValidity(''));
+
+  $('dClose').addEventListener('click',()=>$('dlg').close());
+  $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+  $('dlg').addEventListener('close',()=>{openId=null});
+  $('dBody').addEventListener('input',e=>{
+    const s=state.subs.find(x=>x.id===openId); if(!s) return;
+    const id=e.target.id;
+    if(id==='mName')state.me.name=e.target.value;
+    if(id==='mAddr')state.me.addr=e.target.value;
+    if(id==='mClient')state.me.client=e.target.value;
+    if(id==='eLink'){e.target.setCustomValidity('');return}
+    if(id==='eNotes')return;
+    if(id==='eName'&&e.target.value.trim()){s.name=e.target.value;$('dTitle').textContent=short(s.name)}
+    if(id==='ePrice'){const p=parseFloat(e.target.value.replace(/\s/g,'').replace(',','.'));if(p>0)s.price=p}
+    $('letter').textContent=letter(s); dSum(s); save(); render();
+  });
+  $('dBody').addEventListener('change',e=>{
+    const s=state.subs.find(x=>x.id===openId); if(!s) return;
+    if(e.target.id==='eFreq')s.freq=e.target.value;
+    if(e.target.id==='eUsage')s.usage=e.target.value;
+    if(e.target.id==='eCat')s.cat=e.target.value;
+    if(e.target.id==='eLink'){const u=safeUrl(e.target.value); if(e.target.value.trim()&&!u){e.target.setCustomValidity('Ce lien n\'est pas valide. Exemple : https://monsite.fr/resilier');e.target.reportValidity();return} s.link=u;}
+    if(e.target.id==='eNotes')s.notes=e.target.value.trim();
+    dSum(s); commit();
+    if(['eCat','eLink','eNotes'].includes(e.target.id)){const y=$('dlg').scrollTop;openDlg(s.id);$('dlg').scrollTop=y;}
+  });
+  $('dBody').addEventListener('click',async e=>{
+    const s=state.subs.find(x=>x.id===openId); if(!s) return;
+    if(e.target.id==='dDone'){s.status=s.status==='dead'?'keep':'dead';commit();$('dlg').close();toast(s.status==='dead'?`${short(s.name)} résilié : ${eur(Math.round(yearly(s)))} économisés par an.`:`${short(s.name)} remis en actif`);}
+    if(e.target.id==='copyLetter'){try{await navigator.clipboard.writeText(letter(s));e.target.textContent='Lettre copiée'}catch(err){e.target.textContent='Copie refusée : sélectionne le texte'}setTimeout(()=>{if(e.target.isConnected)e.target.textContent='Copier la lettre'},2000)}
+    if(e.target.id==='eDel'){const i=state.subs.indexOf(s);state.subs.splice(i,1);$('dlg').close();commit();toast(`${short(s.name)} supprimé`,()=>{state.subs.splice(i,0,s);commit()})}
+  });
+
+  $('toastUndo').addEventListener('click',()=>{undoFn&&undoFn();undoFn=null;$('toast').hidden=true});
+
+  addEventListener('claude:export',e=>e.detail.setRows('#list',state.subs.map(s=>({Abonnement:s.name,Catégorie:s.cat,Prix:eur(s.price),Fréquence:FREQ[s.freq].p,'Coût annuel':eur(yearly(s)),Statut:{keep:'Garder',kill:'À résilier',dead:'Résilié'}[s.status],Utilisation:USAGE[s.usage],'Lien de résiliation':safeUrl(s.link)||(s.key&&byKey[s.key]?.link)||'',Notes:s.notes||''}))));
+}
+
+let lastFound=[];
+function scan(){
+  const txt=$('stmt').value;
+  if(!txt.trim()){ $('found').innerHTML='<p>Colle d\'abord quelques lignes de relevé, avec la date, le libellé et le montant.</p>'; return; }
+  lastFound=detect(txt);
+  if(!lastFound.length){ $('found').innerHTML='<p>Aucun prélèvement récurrent trouvé. Il faut au moins deux mois de relevé pour repérer un abonnement inconnu.</p>'; return; }
+  $('found').innerHTML=`<h3>${lastFound.length} abonnement${lastFound.length>1?'s':''} repéré${lastFound.length>1?'s':''}</h3>`+
+    lastFound.map((d,i)=>`<label><input type="checkbox" value="${i}" checked>${logo(d)}<div>${esc(short(d.name))}<small>${d.known?'Service connu':'Revient régulièrement, à vérifier'}, vu ${d.count} fois</small></div><span class="num">${eur(d.price*FREQ[d.freq].n,0)} / an</span></label>`).join('')+
+    `<div class="btns"><button class="btn o" id="addFound">Ajouter à ma liste</button></div>`;
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
