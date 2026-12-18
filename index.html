@@ -375,7 +375,7 @@ footer a{font-weight:500}
   </div>
 </section>
 
-<section class="video" id="video" hidden>
+<section class="video" id="video">
   <div class="wrap">
     <div>
       <h2>Je t'explique en une minute</h2>
@@ -420,8 +420,6 @@ footer a{font-weight:500}
   const nav=document.getElementById('nav');
   const io=new IntersectionObserver(([e])=>nav.classList.toggle('stuck',!e.isIntersecting),{rootMargin:'-1px 0px 0px 0px'});
   const sentinel=document.createElement('div'); sentinel.style.height='1px'; document.body.prepend(sentinel); io.observe(sentinel);
-  const vid=document.getElementById('vid');
-  vid.addEventListener('loadedmetadata',()=>{document.getElementById('video').hidden=false});
 }
 </script>
 </body>
